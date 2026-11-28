@@ -1,32 +1,3 @@
-/* Copyright (c) 2017 FIRST. All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without modification,
- * are permitted (subject to the limitations in the disclaimer below) provided that
- * the following conditions are met:
- *
- * Redistributions of source code must retain the above copyright notice, this list
- * of conditions and the following disclaimer.
- *
- * Redistributions in binary form must reproduce the above copyright notice, this
- * list of conditions and the following disclaimer in the documentation and/or
- * other materials provided with the distribution.
- *
- * Neither the name of FIRST nor the names of its contributors may be used to endorse or
- * promote products derived from this software without specific prior written permission.
- *
- * NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE GRANTED BY THIS
- * LICENSE. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
- * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -61,6 +32,9 @@ public class BasicOpMode_Linear extends LinearOpMode {
     private CRServo leftIntake = null;   // Added: left intake servo (continuous rotation)
     private CRServo rightIntake = null;  // Added: right intake servo (continuous rotation)
 
+    private CRServo leftShoot = null;
+    private CRServo rightShoot = null;   // Added: right shooter servo (continuous rotation)
+
     @Override
     public void runOpMode() {
         telemetry.addData("Status", "Initialized");
@@ -75,6 +49,9 @@ public class BasicOpMode_Linear extends LinearOpMode {
         leftIntake  = hardwareMap.get(CRServo.class, "left_intake");
         rightIntake = hardwareMap.get(CRServo.class, "right_intake");
 
+        leftShoot = hardwareMap.get(CRServo.class, "left_shoot");
+        rightShoot = hardwareMap.get(CRServo.class, "right_shoot");   // Added: must match the Configuration exactly
+
         // To drive forward, most robots need the motor on one side to be reversed, because the axles point in opposite directions.
         // Pushing the left stick forward MUST make robot go forward. So adjust these two lines based on your first test drive.
         // Note: The settings here assume direct drive on left and right wheels.  Gear Reduction or 90 Deg drives may require direction flips
@@ -84,6 +61,10 @@ public class BasicOpMode_Linear extends LinearOpMode {
         // Added: the intake servos face each other, so one must be reversed.
         // If the balls move the wrong way during a test, remove this line or move it to leftIntake.
         rightIntake.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        // Added: the shooter servos also face each other, so one must be reversed.
+        // If the balls are not shot straight, remove this line or move it to leftShoot.
+        rightShoot.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // Wait for the game to start (driver presses START)
         waitForStart();
@@ -121,11 +102,17 @@ public class BasicOpMode_Linear extends LinearOpMode {
             // Added: intake control
             // Right bumper pulls balls in. Power range is -1.0 to 1.0.
             double intakePower = 0.0;
+            double shootPower=0.0;
+            if(gamepad1.right_trigger > 0.5){
+                shootPower=1.0;
+            }
             if (gamepad1.right_bumper) {
                 intakePower = 1.0;       // Intake at full speed
             }
             leftIntake.setPower(intakePower);
             rightIntake.setPower(intakePower);
+            leftShoot.setPower(shootPower);
+            rightShoot.setPower(shootPower);   // Added: right shooter uses the same power as the left
 
             // Show the elapsed game time and wheel power.
             telemetry.addData("Status", "Run Time: " + runtime.toString());
