@@ -1,3 +1,32 @@
+/* Copyright (c) 2017 FIRST. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted (subject to the limitations in the disclaimer below) provided that
+ * the following conditions are met:
+ *
+ * Redistributions of source code must retain the above copyright notice, this list
+ * of conditions and the following disclaimer.
+ *
+ * Redistributions in binary form must reproduce the above copyright notice, this
+ * list of conditions and the following disclaimer in the documentation and/or
+ * other materials provided with the distribution.
+ *
+ * Neither the name of FIRST nor the names of its contributors may be used to endorse or
+ * promote products derived from this software without specific prior written permission.
+ *
+ * NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE GRANTED BY THIS
+ * LICENSE. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -5,6 +34,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
@@ -35,6 +65,13 @@ public class BasicOpMode_Linear extends LinearOpMode {
     private CRServo leftShoot = null;
     private CRServo rightShoot = null;   // Added: right shooter servo (continuous rotation)
 
+    private Servo turret = null;                        // Added: turret servo (position mode, NOT continuous rotation)
+    private double turretPosition = 0.5;                // Added: target position (0.0 to 1.0). 0.5 is the center.
+    private static final double TURRET_SPEED = 0.3;     // Added: how fast the position changes (position units per second)
+    private static final double TURRET_MIN = 0.2;       // Added: soft limits to protect the turret and wires.
+    private static final double TURRET_MAX = 0.8;       // Widen these only after checking the real range of motion.
+    private ElapsedTime loopTimer = new ElapsedTime();  // Added: measures the time of each loop
+
     @Override
     public void runOpMode() {
         telemetry.addData("Status", "Initialized");
@@ -51,6 +88,8 @@ public class BasicOpMode_Linear extends LinearOpMode {
 
         leftShoot = hardwareMap.get(CRServo.class, "left_shoot");
         rightShoot = hardwareMap.get(CRServo.class, "right_shoot");   // Added: must match the Configuration exactly
+
+        turret = hardwareMap.get(Servo.class, "turret");   // Added: must match the Configuration exactly (type: Servo)
 
         // To drive forward, most robots need the motor on one side to be reversed, because the axles point in opposite directions.
         // Pushing the left stick forward MUST make robot go forward. So adjust these two lines based on your first test drive.
@@ -69,6 +108,8 @@ public class BasicOpMode_Linear extends LinearOpMode {
         // Wait for the game to start (driver presses START)
         waitForStart();
         runtime.reset();
+        loopTimer.reset();                    // Added: start measuring loop time
+        turret.setPosition(turretPosition);   // Added: move the turret to the center when the OpMode starts
 
 
         // run until the end of the match (driver presses STOP)
@@ -115,11 +156,25 @@ public class BasicOpMode_Linear extends LinearOpMode {
             leftShoot.setPower(shootPower);
             rightShoot.setPower(shootPower);   // Added: right shooter uses the same power as the left
 
+            // Added: turret control
+            // D-pad right/left rotates the turret. The position changes with time,
+            // so the turret speed does not depend on how fast the loop runs.
+            double dt = loopTimer.seconds();
+            loopTimer.reset();
+            if (gamepad1.dpad_right) {
+                turretPosition += TURRET_SPEED * dt;
+            } else if (gamepad1.dpad_left) {
+                turretPosition -= TURRET_SPEED * dt;
+            }
+            turretPosition = Range.clip(turretPosition, TURRET_MIN, TURRET_MAX);
+            turret.setPosition(turretPosition);
+
             // Show the elapsed game time and wheel power.
             telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftPower, rightPower);
             telemetry.addData("Speed Mode", gamepad1.left_bumper ? "Slow (50%)" : "Normal (100%)");
             telemetry.addData("Intake", intakePower);
+            telemetry.addData("Turret", "position (%.2f)", turretPosition);   // Added: current turret position
             telemetry.update();
         }
     }
